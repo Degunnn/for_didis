@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Valentine</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@300;400;500&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+    font-family:'Inter',sans-serif;
+    background:radial-gradient(circle at bottom,#0b0f2a,#050612);
+    color:white;
+    overflow:hidden;
+}
+
+/* ===== CANVAS ===== */
+canvas{
+    position:fixed;
+    top:0;left:0;
+    z-index:1;
+}
+
+/* ===== OVERLAY ===== */
+.overlay{
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:rgba(5,6,18,.78);
+    backdrop-filter: blur(8px);
+    z-index:9;
+    transition:.8s;
+}
+
+/* ===== CARD ===== */
+.card{
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:22px;
+    padding:42px 36px;
+    text-align:center;
+    max-width:420px;width:90%;
+    box-shadow:0 25px 80px rgba(0,0,0,.7);
+}
+
+.card h1{
+    font-family:'Playfair Display', serif;
+    font-weight:700;
+    letter-spacing:1px;
+    margin-bottom:10px;
+}
+.card p{opacity:.85;margin-bottom:25px}
+
+.heart-btn{
+    background:linear-gradient(135deg,#ff6a88,#ff99ac);
+    border:none;border-radius:999px;
+    padding:14px 30px;
+    font-size:15px;font-weight:500;
+    color:#fff;cursor:pointer;
+    transition:.35s;
+}
+.heart-btn:hover{
+    transform:translateY(-3px);
+    box-shadow:0 15px 40px rgba(255,106,136,.55)
+}
+
+/* ===== GAME ===== */
+.game{display:none}
+.grid{
+    display:grid;
+    grid-template-columns:repeat(3,80px);
+    gap:15px;
+    justify-content:center;
+    margin:25px 0;
+}
+.box{
+    width:80px;height:80px;
+    border-radius:14px;
+    background:rgba(255,255,255,.1);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:26px;
+    cursor:pointer;
+    transition:.2s;
+}
+.box:hover{background:rgba(255,255,255,.2)}
+
+/* ===== MAIN TEXT ===== */
+.main-text{
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    z-index:10;
+    opacity:0;
+    transition:1.8s ease;
+    pointer-events:none;
+}
+.main-text.show{opacity:1}
+
+.message{
+    max-width:760px;
+    padding:40px;
+}
+.message h2{
+    font-family:'Playfair Display', serif;
+    font-size:48px;
+    margin-bottom:22px;
+}
+.message p{
+    font-size:18px;
+    line-height:1.8;
+    opacity:.92;
+}
+
+@media(max-width:600px){
+    .message h2{font-size:34px}
+    .message p{font-size:16px}
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="fireworks"></canvas>
+
+<!-- ===== OVERLAY ===== -->
+<div class="overlay" id="overlay">
+    <div class="card" id="intro">
+        <h1>For Didis</h1>
+        <p>Semoga kamu suka 🤍</p>
+        <button class="heart-btn" onclick="startGame()">Start</button>
+    </div>
+
+    <div class="card game" id="game">
+        <h1>Mini Game</h1>
+        <p>Temukan ❤️ untuk membuka pesan.</p>
+        <div class="grid" id="grid"></div>
+        <p id="hint"></p>
+    </div>
+</div>
+
+<!-- ===== MAIN TEXT ===== -->
+<div class="main-text" id="mainText">
+    <div class="message">
+        <h2>Happy Valentine Day 🤍</h2>
+        <p>
+            Haaiii Didis
+            <br><br>
+            apakabar? Semoga kamu baik-baik aja ya.
+            <br>
+            Tetap semangat kerjanya ya.
+            <br>
+            meskipun nggak selalu mudah,
+
+            aku tahu pasti capek
+            tapi aku yakin kamu kuat, dan aku selalu percaya itu.
+            <br><br>
+            Kalau dunia lagi berat,
+            biarin aku jadi tempat istirahatmu,
+            <br>
+            mungkin bisa buat nemenin kamu ngelewatin semuanya.
+            <br>
+            Dan di antara semua itu
+            aku tetap kangen.
+            <br>
+            Ga yang dramatis,
+            Ga juga yang berisik
+            <br><br>
+            Happy Valentine 🤍
+            Semoga kamu selalu ngerasa dicintai,
+            <br>
+            dan nggak pernah ngerasa sendirian.
+        </p>
+    </div>
+</div>
+
+<script>
+// ========= MINI GAME =========
+const grid = document.getElementById('grid');
+const hint = document.getElementById('hint');
+let heartIndex = 0;
+
+function startGame(){
+    document.getElementById('intro').style.display='none';
+    document.getElementById('game').style.display='block';
+
+    grid.innerHTML='';
+    hint.innerText='';
+    heartIndex = Math.floor(Math.random()*9);
+
+    for(let i=0;i<9;i++){
+        const box=document.createElement('div');
+        box.className='box';
+        box.innerHTML='❀';
+        box.onclick=()=>checkBox(i,box);
+        grid.appendChild(box);
+    }
+}
+
+function checkBox(i,box){
+    if(i===heartIndex){
+        box.innerHTML='❤️';
+        hint.innerText='Kamu menemukannya 💖';
+        setTimeout(showMessage,900);
+    }else{
+        box.innerHTML='✨';
+    }
+}
+
+function showMessage(){
+    const overlay = document.getElementById('overlay');
+    const mainText = document.getElementById('mainText');
+
+    overlay.style.opacity='0';
+
+    setTimeout(()=>{
+        overlay.style.display='none';
+        mainText.classList.add('show');
+    },800);
+}
+
+// ========= FIREWORKS LILY REALISTIC =========
+const canvas = document.getElementById('fireworks');
+const ctx = canvas.getContext('2d');
+let w,h;
+
+function resize(){
+    w=canvas.width=window.innerWidth;
+    h=canvas.height=window.innerHeight;
+}
+window.addEventListener('resize',resize);
+resize();
+
+let fireworks=[];
+
+function random(min,max){return Math.random()*(max-min)+min}
+
+function launch(){
+    fireworks.push({
+        x: random(120,w-120),
+        y: h,
+        targetY: random(h*0.22,h*0.38),
+        exploded:false,
+        particles:[]
+    });
+}
+
+/* === REALISTIC LILY SILHOUETTE MODEL === */
+function createLily(x,y,f){
+    const particles = 520;
+
+    for(let i=0;i<particles;i++){
+        const t = (Math.PI*2/particles)*i;
+
+        /* lily petal physics:
+           - 3 kelopak besar
+           - 3 kelopak kecil
+           - ujung runcing
+           - tengah ramping
+           - layered structure
+        */
+        const mainPetal = Math.pow(Math.abs(Math.sin(3*t)), 2.4);
+        const backPetal = Math.pow(Math.abs(Math.sin(3*t + Math.PI/6)), 3.2);
+
+        const taper = Math.pow(Math.abs(Math.cos(t)), 0.6);
+
+        const r =
+            35 +
+            120*mainPetal +
+            55*backPetal;
+
+        f.particles.push({
+            x,
+            y,
+            vx: Math.cos(t)*r*0.012,
+            vy: Math.sin(t)*r*0.012,
+            life: random(120,190),
+            alpha: 1
+        });
+    }
+}
+
+function update(){
+    // dark sky fade (cinematic trail)
+    ctx.fillStyle='rgba(5,6,18,0.35)';
+    ctx.fillRect(0,0,w,h);
+
+    fireworks.forEach(f=>{
+        if(!f.exploded){
+            f.y -= 6;
+            ctx.fillStyle='rgba(255,170,210,0.95)';
+            ctx.beginPath();
+            ctx.arc(f.x,f.y,2.2,0,Math.PI*2);
+            ctx.fill();
+
+            if(f.y<=f.targetY){
+                f.exploded=true;
+                createLily(f.x,f.y,f);
+            }
+        }else{
+            f.particles.forEach(p=>{
+                p.x+=p.vx;
+                p.y+=p.vy;
+                p.life--;
+                p.alpha = p.life/190;
+
+                ctx.fillStyle=`rgba(255,200,230,${0.65*p.alpha})`;
+                ctx.beginPath();
+                ctx.arc(p.x,p.y,1.9,0,Math.PI*2);
+                ctx.fill();
+            });
+
+            f.particles = f.particles.filter(p=>p.life>0);
+        }
+    });
+
+    fireworks = fireworks.filter(f=>!f.exploded || f.particles.length>0);
+    requestAnimationFrame(update);
+}
+
+setInterval(launch,1600);
+update();
+</script>
+
+</body>
+</html>
